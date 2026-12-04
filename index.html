@@ -160,6 +160,22 @@ li.done .ex-name { text-decoration: line-through; color: var(--muted) }
 @media (max-width: 520px) { .create { grid-template-columns: minmax(0, 1fr) } }
 .create label { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px }
 
+/* inspired sessions + food notes */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px }
+.celeb { border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.celeb.inline { margin-top: 14px; background: var(--bg); border: 0 }
+.celeb h3 { margin: 0; font: 800 24px/1 var(--display); text-transform: uppercase }
+.celeb p { margin: 0; font-size: 14px }
+.celeb blockquote { margin: 0; font: 600 italic 16px/1.4 var(--body); border-left: 3px solid var(--food); padding-left: 10px }
+.celeb ul { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 3px }
+.celeb .label { margin: 4px 0 0 }
+.celeb details summary { cursor: pointer; font-weight: 600; font-size: 14px }
+.celeb details[open] summary { margin-bottom: 6px }
+.celeb .meals { margin-top: 2px }
+.srcs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px }
+.srcs a { color: var(--accent) }
+body.eat .srcs a { color: var(--food) }
+
 /* today */
 .today-stack { display: grid; gap: 24px; margin-top: 18px }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start }
@@ -244,6 +260,10 @@ input[type="datetime-local"] { font: 15px var(--body); color: var(--ink); backgr
         <fieldset><legend>Goal</legend><div class="chips" id="goals"></div></fieldset>
         <fieldset><legend>Level</legend><div class="chips" id="levels"></div></fieldset>
         <fieldset><legend>Constraints</legend><div class="chips" id="constraints"></div></fieldset>
+        <fieldset><legend>Inspired sessions</legend>
+          <div class="sit" id="programs"></div>
+          <div class="hint">Built from routines the artists have described in interviews. Not created or endorsed by them.</div>
+        </fieldset>
         <fieldset id="ai-train" hidden>
           <legend>Or describe it</legend>
           <textarea id="describe" placeholder="e.g. Airport lounge, 15 min, carry-on bag only, sore shoulder. Leave empty to use everything you've added above."></textarea>
@@ -379,7 +399,25 @@ const EX = [
  ["towel-pulldown","Towel lat pulldown","pull",["towel"],1,"","Pull a towel apart hard while drawing it behind your head."],
  ["towel-climber","Towel slider climbers","cardio",["towel"],2,"","Feet on a towel, slide knees in and out. Silent."],
  ["trx-row","Suspension strap row","pull",["trx"],1,"","Walk your feet forward to make it harder."],
- ["trx-press","Suspension strap chest press","push",["trx"],2,"","Lean into the straps, body in a straight line."]
+ ["trx-press","Suspension strap chest press","push",["trx"],2,"","Lean into the straps, body in a straight line."],
+ // moves from the inspired sessions
+ ["pulse-squat","90° squat with pulses","squat",[],1,"K","Sit to thighs parallel, pulse a few inches up and down, hold the last one."],
+ ["speed-lunge","Speed lunges","lunge",[],2,"LK","Fast alternating lunges. Stay tall and land softly."],
+ ["duck-walk","Duck walk","squat",[],2,"SK","Stay low in a half squat and walk forward, knees out."],
+ ["kb-highpull","Kettlebell high pull","pull",["kettlebell"],2,"","Snap the hips, pull the bell to chest height with elbows high."],
+ ["band-clam","Band clamshell","hinge",["bands"],1,"","Band above the knees, lie on your side, open the top knee without rolling back."],
+ ["donkey-kick","Donkey kick","hinge",[],1,"","On all fours, keep the knee bent and press the foot to the ceiling."],
+ ["db-donkey","Weighted donkey kick","hinge",["dumbbells"],2,"","Dumbbell tucked behind the knee, press the foot up, don't arch your back."],
+ ["band-kickback","Band tricep kickback","push",["bands"],1,"","Hinge forward, elbow pinned at your side, straighten the arm back."],
+ ["battle-rope","Battle ropes","cardio",["machine"],2,"L","Fast alternating waves from the shoulders, knees soft."],
+ ["plank-rotation","Plank rotations","core",[],2,"","From a forearm plank, rotate to one side, reach up, return, switch."],
+ ["sl-bridge-crunch","Single-leg bridge + crunch","core",[],2,"","Bridge up on one leg, lower, then crunch the knee to the opposite elbow."],
+ ["toe-bicycle","Toe-touch bicycles","core",[],2,"","Bicycle crunch, then reach both hands to your toes every few reps."],
+ ["dance-cardio","Dance cardio combos","cardio",[],1,"","Repeat an 8-count combo to the beat, bigger and faster each round."],
+ ["ginga","Capoeira ginga","cardio",[],2,"S","Rock side to side in a low lunge, sweeping the back leg and switching guard."],
+ ["butt-lift","Butt lifts","hinge",[],1,"","Glute bridge to the beat: squeeze at the top for two counts."],
+ ["leg-lift","Lying leg lifts","core",[],2,"","Low back pressed down, lift straight legs to vertical and lower slowly."],
+ ["freestyle","Freestyle dance warm-up","mobility",[],1,"","Put on a song and move everything: shoulders, hips, knees, feet."]
 ].map(([id,name,pattern,needs,lvl,flags,cue]) => ({id,name,pattern,needs,lvl,flags,cue}));
 
 const EQUIP = [["dumbbells","Dumbbells"],["bands","Bands"],["chair","Chair / bench"],["table","Sturdy table"],["door","Door"],["bar","Pull-up bar"],["barbell","Barbell & rack"],["machine","Machines & cables"],["cardio","Cardio machine"],["open","Open outdoor space"]];
@@ -437,7 +475,10 @@ const ANIM_FOR = {
   "table-row":"invrow","inverted-row":"invrow","trx-row":"invrow","towel-row":"invrow","pullup":"pullup","hang-knee":"pullup","lat-pulldown":"pullup",
   "dead-bug":"deadbug","side-plank":"sideplank","carry":"run","bird-dog":"catcow",
   "high-knees":"run","sprints":"run","stair-climb":"run","erg":"run","rope":"jack","climbers":"climber","sq-thrust":"climber","towel-climber":"climber","shadow-box":"box",
-  "wgs":"lunge","9090":"lunge","hip-flexor":"lunge","squat-hold":"squat","hamstring":"hinge","stair-step":"lunge","step-up":"lunge","stair-pushup":"pushup"
+  "wgs":"lunge","9090":"lunge","hip-flexor":"lunge","squat-hold":"squat","hamstring":"hinge","stair-step":"lunge","step-up":"lunge","stair-pushup":"pushup",
+  "pulse-squat":"squat","speed-lunge":"lunge","duck-walk":"squat","kb-highpull":"swing","band-clam":"bridge","donkey-kick":"catcow","db-donkey":"catcow",
+  "band-kickback":"row","battle-rope":"box","plank-rotation":"sideplank","sl-bridge-crunch":"bridge","toe-bicycle":"deadbug","dance-cardio":"jack",
+  "ginga":"lunge","butt-lift":"bridge","leg-lift":"deadbug","freestyle":"jack"
 };
 const PATTERN_ANIM = { squat:"squat", hinge:"hinge", push:"pushup", pull:"row", lunge:"lunge", core:"plank", cardio:"jack", mobility:"catcow" };
 const STEPS = {
@@ -507,7 +548,7 @@ function drawFigure(c, A, prop, t, col) {
   if (prop === "band") { ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(...f1); ctx.lineTo(...w1); ctx.stroke(); ctx.setLineDash([]); }
 }
 const SITUATIONS = [
-  ["gym","Full gym","Everything",["dumbbells","bands","chair","barbell","machine","bar","cardio"],[]],
+  ["gym","Full gym","Everything",["dumbbells","kettlebell","bands","chair","barbell","machine","bar","cardio"],[]],
   ["home","Home","No equipment",["chair","table","door"],[]],
   ["home-db","Home","Dumbbells",["dumbbells","chair","table","door"],[]],
   ["hotel","Hotel room","Quiet, small",["chair","door"],["quiet","small"]],
@@ -620,6 +661,36 @@ const GRAB = [
   ["Sushi pack or rice ball","Supermarkets in Asia & UK","Salmon or tuna over the mayo-heavy options.",400,20,""]
 ];
 const FOOD_SITS = [["out","Eating out"],["cook","Cooking"],["grab","Grab-and-go"]];
+
+/* ---------------- inspired sessions (from public interviews; not endorsed by the artists) ---------------- */
+const PROGRAMS = [
+  { id: "megan", title: "Hot Girl Bootcamp", by: "Megan Thee Stallion", minutes: 45, goal: "muscle",
+    blurb: "Glutes, legs and core in the style of her sessions with trainer Tim Boutte, a former NFL player who has trained her since 2018: pulse squats, speed lunges, duck walks, band and kettlebell work, then a core finisher once you're tired.",
+    facts: ["Trains about 4–5 days a week, mixing strength sessions with Pilates, elliptical or StairMaster, and running up sand hills.", "Sessions with her trainer use bands, kettlebells and bodyweight: squats, push-ups, pull-ups, boxing and battle ropes.", "Core work comes last: plank rotations, single-leg bridges with a crunch, and toe-touch bicycles."],
+    warm: [["erg","5 min easy"],["wgs","45 s"]],
+    main: [["pulse-squat","3 × 12 + 10 pulses"],["speed-lunge","3 × 30 s"],["duck-walk","3 × 20 steps"],["kb-dl","3 × 12"],["kb-highpull","3 × 10"],["band-clam","3 × 15 each side"],["db-donkey","3 × 12 each side"],["band-kickback","3 × 15"],["pushup","3 × 10"],["pullup","3 × max"],["battle-rope","4 × 20 s"],["plank-rotation","3 × 10 each side"],["sl-bridge-crunch","3 × 10 each side"],["toe-bicycle","3 × 20"]],
+    sources: [["Women's Health interview via NBC", "https://www.nbcsandiego.com/news/business/money-report/megan-thee-stallions-diet-fitness-and-mental-wellness-routine-i-want-to-look-as-good-as-i-feel/3487140/"], ["Business Insider: her trainer's core and glute routine", "https://businessinsider.in/science/health/news/heres-megan-thee-stallions-workout-routine-for-a-strong-core-and-glutes-according-to-her-personal-trainer/amp_articleshow/104444459.cms"], ["Uproxx: Hottie Bootcamp video", "https://uproxx.com/music/megan-thee-stallion-workout-butt-video/"]] },
+  { id: "teyana", title: "Dance & Abs", by: "Teyana Taylor", minutes: 20, goal: "burn",
+    blurb: "\"Dance is my workout.\" Rhythm-based cardio with boxing and capoeira moves, then lower body and core. No equipment, in the spirit of her Fade2Fit program.",
+    facts: ["Says dance is her main workout and her main cardio.", "Her Fade2Fit dance program needs no gym equipment and mixes in boxing and capoeira, all on the beat.", "Its \"Canvas\" workout focuses on lower body and core with butt lifts and leg lifts."],
+    warm: [["freestyle","3 min"]],
+    main: [["dance-cardio","4 × 45 s"],["shadow-box","3 × 40 s"],["ginga","3 × 40 s"],["bw-squat","3 × 15 to the beat"],["butt-lift","3 × 20"],["donkey-kick","3 × 15 each side"],["leg-lift","3 × 12"],["toe-bicycle","3 × 20"],["plank","3 × 30 s"]],
+    sources: [["E! News: \"Dance is my workout\"", "https://www.eonline.com/news/790740/teyana-taylor-s-lazy-workouts-gave-her-a-body-kim-kardashian-admires-how-the-singer-stays-in-shape"], ["theGrio: Fade 2 Fitness dance program", "https://thegrio.com/2016/10/29/teyana-taylors-releases-dance-workout-program"], ["The FADER: Fade2Fit launch", "https://www.thefader.com/2017/03/01/teyana-taylor-fade2fit-online-workout-class"]] }
+];
+const FOOD_NOTES = [
+  { by: "Megan Thee Stallion", quote: "I am still a Southern girl, so I like to eat what I want. I just don't go overboard.",
+    said: ["Drinks about a gallon of water a day.", "Cut back on bread, red meat, tuna melts, soda and juice.", "Switched cognac for tequila to cut sugar.", "Starts the day with a smoothie her trainer makes: strawberries, blackberries, banana, kale, peanut butter, almond milk and ice.", "Typical meals reported: pan-seared salmon, or lightly breaded fish with a kale salad. Still has pepper jack cheese and dark chocolate in moderation."],
+    take: "Copy the swaps, not a strict diet. Water first, fewer sugary drinks, fish and greens most days, and keep a treat you actually enjoy.",
+    meals: [["Pre-workout berry smoothie","Her morning smoothie","Strawberries, blackberries, banana, a handful of kale, 1 tbsp peanut butter, almond milk, ice. <b>Add a scoop of protein</b> if it's your breakfast.",380,14,"v vg gf"],
+            ["Pan-seared salmon + kale salad","Lunch or dinner","Salmon fillet, kale with lemon and olive oil, plus a fist of rice or potato on training days.",560,40,"gf h"]],
+    sources: [["NBC (CNBC syndication): her diet and fitness", "https://www.nbcsandiego.com/news/business/money-report/megan-thee-stallions-diet-fitness-and-mental-wellness-routine-i-want-to-look-as-good-as-i-feel/3487140/"], ["Business Insider: her smoothie recipe", "https://businessinsider.in/science/health/news/megan-thee-stallion-shares-the-recipe-for-the-protein-packed-pre-workout-smoothie-she-drinks-every-morning/amp_articleshow/109221617.cms"], ["Eat This: her meals", "https://eatthis.com/news-megan-thee-stallion-meals"]] },
+  { by: "Teyana Taylor", quote: "I eat pizza, fried chicken, macaroni; I don't eat vegetables. But I dance!",
+    said: ["Has said she eats everything, including Twinkies, and doesn't follow a strict diet.", "Credits a lot of daily dance, plus keeping up with her very active daughter ("my daughter really is my trainer"), for staying in shape.", "Her Fade2Fit program does come with meal plans."],
+    take: "That works for someone who dances for hours a day. For most people, keep the comfort food but build the rest of the week around protein and some vegetables, and move every day.",
+    meals: [["Oven \"fried\" chicken + mac","Comfort food, lighter","Crumb-coated chicken thighs baked on a rack, a small portion of mac and cheese, and <b>one green side</b> you actually like.",650,45,""]],
+    sources: [["Atlanta Black Star: \"I don't eat vegetables\"", "https://atlantablackstar.com/2019/06/27/teyana-taylor-on-how-she-maintains-her-tight-abs-i-dont-eat-vegetables/"], ["Essence: her diet \"secret\"", "https://www.essence.com/celebrity/teyana-taylor-diet-secret-twinkies/"]] }
+];
+const srcLinks = list => list.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("");
 const FOOD_GOALS = [["lean","Lose fat"],["muscle","Build muscle"],["maintain","Stay healthy"]];
 const DIETS = [["v","Vegetarian"],["vg","Vegan"],["h","Halal"],["gf","Gluten-free"]];
 
@@ -803,6 +874,7 @@ function renderTrainControls() {
       it.tag ? "Unlocks " + equipLabel(it.tag).toLowerCase() + " moves" : "Not in the move library yet. Claude will use it when you build with Claude.");
   });
   $("item-ideas").innerHTML = ITEM_IDEAS.map(i => `<option value="${esc(i)}">`).join("");
+  chips($("programs"), PROGRAMS.map(p => [p.id, p.title, `${p.by} · ${p.minutes} min`]), v => S.workout?.program === v, loadProgram);
   chips($("times"), TIMES.map(t => [t, t + " min"]), v => S.time === v, v => { S.time = v; changed(true); });
   chips($("goals"), GOALS, v => S.goal === v, v => { S.goal = v; changed(false); });
   chips($("levels"), LEVELS, v => S.level === v, v => { S.level = v; changed(false); });
@@ -863,7 +935,7 @@ function renderWorkout(flashIdx) {
   const rest = S.goal === "strength" ? "Pair moves 1+2, 3+4… rest 60–90 s" : S.goal === "muscle" ? "Pair moves, rest 45–60 s" : S.goal === "burn" ? "Rest 60 s between rounds" : "Breathe slowly through each";
   $("workout").innerHTML = `
     <div class="plan-head">
-      <div><div class="meta">${esc(s ? s[1] + " · " + s[2] : "Custom")}</div><h2>${S.time}-min ${esc(S.focus && (S.goal === "strength" || S.goal === "muscle") ? S.focus.name : GOAL_LABEL[S.goal])}</h2></div>
+      <div><div class="meta">${esc(s ? s[1] + " · " + s[2] : "Custom")}</div><h2>${w.program ? esc(PROGRAMS.find(p => p.id === w.program).title) : `${S.time}-min ${esc(S.focus && (S.goal === "strength" || S.goal === "muscle") ? S.focus.name : GOAL_LABEL[S.goal])}`}</h2></div>
       <div class="meta">${doneCount}/${total} done</div>
     </div>
     <div class="adapt"><span class="label">Plans changed?</span>
@@ -874,6 +946,7 @@ function renderWorkout(flashIdx) {
       <button data-adapt="reshuffle">Different moves</button>
     </div>
     ${S.focus && (S.goal === "strength" || S.goal === "muscle") ? `<div class="focus-line"><span class="pill ease">From "What should I train today?"</span><span class="hint">${S.focus.ease.length ? "Ease-in moves have fewer sets and a lighter-weight cue." : "Built around your freshest muscle groups."}</span><button class="link-btn" data-adapt="clearfocus">Clear focus</button></div>` : ""}
+    ${w.program ? programHeader(PROGRAMS.find(p => p.id === w.program)) : ""}
     ${w.adaptedFrom ? `<p class="note">Kept the ${w.adaptedFrom} move${w.adaptedFrom > 1 ? "s" : ""} you already finished and rebuilt the rest around the new setup.</p>` : ""}
     ${w.warm.length ? `<div class="block-title"><span>Warm-up</span><span>~3 min</span></div><ol class="ex">${w.warm.map((it, i) => exRow(it, i, false)).join("")}</ol>` : ""}
     <div class="block-title"><span>${mainLabel}</span><span>${rest}</span></div>
@@ -885,6 +958,34 @@ function renderWorkout(flashIdx) {
   bindAddMove();
   const lb = $("log-btn"); if (lb && !w.loggedAt) lb.onclick = logWorkout;
   startAnim();
+}
+
+/* ---------------- inspired sessions ---------------- */
+function progItem(id, text, used) {
+  let ex = findEx(id);
+  // missing equipment or a limit rules it out: swap to the closest move that fits
+  if (!available(ex)) {
+    const c = candidates(ex.pattern, used).sort((a, b) => Math.abs(a.lvl - ex.lvl) - Math.abs(b.lvl - ex.lvl));
+    if (!c.length) return null;
+    return { ex: c[0], rx: text, min: 1, done: false, cue: `Swapped in for ${ex.name}, which needs ${ex.needs.map(equipLabel).join(", ").toLowerCase() || "more room or noise"}.` };
+  }
+  return { ex, rx: text, min: 1, done: false };
+}
+function loadProgram(id) {
+  const p = PROGRAMS.find(x => x.id === id); if (!p) return;
+  const used = new Set();
+  const mk = list => list.map(([eid, t]) => { const it = progItem(eid, t, used); if (it) used.add(it.ex.id); return it; }).filter(Boolean);
+  S.focus = null; S.goal = p.goal; S.time = p.minutes;
+  S.workout = { program: p.id, warm: mk(p.warm), main: mk(p.main), rounds: 1, adaptedFrom: 0 };
+  renderTrainControls(); renderWorkout(); save();
+  document.getElementById("workout").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function programHeader(p) {
+  const swapped = S.workout.main.filter(i => i.cue && i.cue.startsWith("Swapped")).length;
+  return `<div class="celeb inline"><p>${esc(p.blurb)}</p>
+    <details><summary>What she's said about training</summary><ul>${p.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul><div class="srcs">${srcLinks(p.sources)}</div></details>
+    ${swapped ? `<p class="hint">${swapped} move${swapped > 1 ? "s were" : " was"} swapped to fit your equipment and limits.</p>` : ""}
+    <p class="hint">Inspired by publicly described routines. Not created or endorsed by ${esc(p.by)}. Scale sets and reps to your level.</p></div>`;
 }
 
 /* ---------------- custom workout: add / create moves ---------------- */
@@ -1081,7 +1182,19 @@ function renderFood() {
     ${hasAI ? `<div class="ai-row"><button class="btn ghost" id="ask-food">Local picks for ${esc(city || "my city")}</button><span class="status" id="food-status">Claude suggests dishes and chains typical of your city. It doesn't see live menus.</span></div>` : ""}
     ${S.aiMeals ? `<div class="block-title"><span>Picks for ${esc(S.aiMeals.city)}</span><span>Estimates</span></div><div class="meals">${S.aiMeals.items.map(mealCard).join("")}</div>` : ""}
     <div class="block-title"><span>${S.fsit === "grab" ? "Works almost anywhere" : "Healthy staples"}</span><span>Macros are estimates</span></div>
-    ${list.length ? `<div class="meals">${list.map(mealCard).join("")}</div>` : `<p class="note">Nothing in this list matches every diet filter. Remove one, or ask Claude for local picks.</p>`}`;
+    ${list.length ? `<div class="meals">${list.map(mealCard).join("")}</div>` : `<p class="note">Nothing in this list matches every diet filter. Remove one, or ask Claude for local picks.</p>`}
+    <div class="block-title"><span>How they eat</span><span>From interviews</span></div>
+    <div class="notes">${FOOD_NOTES.map(n => `<section class="celeb">
+      <h3>${esc(n.by)}</h3>
+      <blockquote>"${esc(n.quote)}"</blockquote>
+      <div class="label">What she's said</div>
+      <ul>${n.said.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="label">The Fitshift take</div>
+      <p>${esc(n.take)}</p>
+      <div class="meals">${n.meals.filter(m => dietOk(m[5])).map(mealCard).join("")}</div>
+      <div class="srcs">${srcLinks(n.sources)}</div>
+    </section>`).join("")}</div>
+    <p class="note">Not created or endorsed by either artist. Meal amounts and macros are Fitshift estimates.</p>`;
   const ask = $("ask-food"); if (ask) ask.onclick = askFood;
 }
 async function askFood() {
@@ -1121,7 +1234,10 @@ const MUSCLE_FOR = {
   "bb-deadlift": [["hamstrings","glutes"],["back","quads"]],
   "pike-pushup": [["shoulders"],["triceps"]], "db-ohp": [["shoulders"],["triceps"]], "kb-press": [["shoulders"],["triceps"]],
   "chair-dip": [["triceps"],["chest","shoulders"]], "prone-ytw": [["back"],["shoulders"]], "floor-pulldown": [["back"],[]],
-  "towel-pulldown": [["back"],["biceps"]], "hang-knee": [["core"],[]], "carry": [["core"],[]], "pallof": [["core"],[]]
+  "towel-pulldown": [["back"],["biceps"]], "hang-knee": [["core"],[]], "carry": [["core"],[]], "pallof": [["core"],[]],
+  "duck-walk": [["quads","glutes"],[]], "kb-highpull": [["back","shoulders"],["glutes","hamstrings"]], "band-clam": [["glutes"],[]],
+  "donkey-kick": [["glutes"],[]], "db-donkey": [["glutes"],["hamstrings"]], "band-kickback": [["triceps"],[]], "butt-lift": [["glutes"],["hamstrings"]],
+  "sl-bridge-crunch": [["core","glutes"],[]], "plank-rotation": [["core"],[]], "toe-bicycle": [["core"],[]], "leg-lift": [["core"],[]]
 };
 function musclesOf(ex) { const m = MUSCLE_FOR[ex.id] || PATTERN_MUSCLES[ex.pattern] || [[],[]]; return { primary: m[0], secondary: m[1] }; }
 const entryMuscles = e => new Set([...(e.muscles?.primary || []), ...(e.muscles?.secondary || [])]);

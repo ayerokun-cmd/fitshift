@@ -5,6 +5,7 @@ An installable fitness web app (PWA) that adapts to where you are and what you h
 - **Today**: tells you what to train based on your logged workouts. Muscle groups are "Recovering" for 48 hours after a workout ends, then "Fresh". You can flag soreness, ease back in after 4+ weeks off, and log workouts you did elsewhere.
 - **Train**: builds a workout for your place (gym, home, hotel, park, office, travelling), equipment, time, goal and limits. Swap any move mid-session, add your own equipment and exercises, and tap an exercise to see an animated demo, form steps and video links.
 - **Eat**: healthy meal picks for your region, whether you're eating out, cooking or grabbing something on the go.
+- **Inspired sessions**: a glutes-and-core bootcamp inspired by Megan Thee Stallion's reported training and a dance-and-abs session inspired by Teyana Taylor's, plus notes on how each says she eats, with sources. These are based on public interviews and aren't created or endorsed by either artist.
 
 "Fresh" is an estimate based on your workout history and the soreness you report, not a guarantee of recovery.
 

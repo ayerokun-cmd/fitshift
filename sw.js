@@ -1,5 +1,5 @@
 // Fitshift service worker: app shell works offline; fonts cached after first load.
-const VERSION = "fitshift-v1";
+const VERSION = "fitshift-v2";
 const SHELL = ["./", "./index.html", "./standalone.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
