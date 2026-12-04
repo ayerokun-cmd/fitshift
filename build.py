@@ -32,5 +32,16 @@ img {{ max-width: 100% }}
 </body>
 </html>
 """
+# refuse to write a page whose script doesn't parse (this is what broke v2)
+import re as _re, shutil, subprocess, sys, tempfile
+if shutil.which("node"):
+    for i, code in enumerate(_re.findall(r"<script>([\s\S]*?)</script>", html)):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+            f.write(code)
+        r = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit("Script %d has a syntax error, index.html not written:\n%s" % (i, r.stderr))
+else:
+    print("warning: node not found, skipped the script syntax check")
 (root / "index.html").write_text(html)
 print("wrote index.html", len(html), "bytes")

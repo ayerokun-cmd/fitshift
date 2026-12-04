@@ -5,6 +5,25 @@
 (function () {
   if (window.claude && window.claude.use) return;
 
+  /* ---------- recovery: if the app's main code didn't start, offer a clean reload ---------- */
+  async function freshReload() {
+    try {
+      if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } catch (e) {}
+    location.replace(location.pathname + "?fresh=" + Date.now());
+  }
+  if (typeof S === "undefined") {
+    const box = document.createElement("div");
+    box.setAttribute("role", "alert");
+    box.style.cssText = "margin:24px auto;max-width:520px;padding:18px;border:1px solid #c4511c;border-radius:12px;background:#fff;color:#142029;font:15px system-ui,sans-serif;display:flex;flex-direction:column;gap:10px";
+    box.innerHTML = '<b>Fitshift didn\'t load properly.</b><span>This is usually an old copy saved on your device. Your workout log and settings are kept.</span>' +
+      '<button style="align-self:flex-start;padding:10px 16px;border:0;border-radius:8px;background:#1f5bd8;color:#fff;font:600 15px system-ui;cursor:pointer">Reload fresh copy</button>';
+    box.querySelector("button").onclick = freshReload;
+    (document.querySelector(".wrap") || document.body).prepend(box);
+    return;
+  }
+
   /* ---------- photos & videos on this device ---------- */
   const DB_NAME = "fitshift-media", STORE = "media";
   const openDb = () => new Promise((res, rej) => {
@@ -91,5 +110,7 @@
   window.addEventListener("appinstalled", () => status("Installed. Open Fitshift from your home screen or app list."));
   if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) status("On iPhone: tap Share, then Add to Home Screen to install.");
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
+  // drop the cache-busting parameter after a fresh reload
+  if (location.search.includes("fresh=")) history.replaceState(null, "", location.pathname);
 })();
